@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChromaID — Perceptual Color Identifier</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="dark">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-swatch" id="brandSwatch"></span>
+      <div>
+        <h1>ChromaID</h1>
+        <p class="subtitle">CIEDE2000 Perceptual Color Identifier &amp; Sampler</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="btn btn-ghost" id="screenPickBtn" title="Pick a color anywhere on screen (EyeDropper API)">
+        Screen Eyedropper
+      </button>
+      <button type="button" class="btn btn-ghost" id="cameraBtn" title="Sample colors using your webcam">
+        Camera
+      </button>
+      <button type="button" class="btn btn-ghost" id="themeBtn" title="Toggle neutral studio background">
+        Theme: Dark
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left column: Input & Visual Sampler -->
+    <section class="panel sampler-panel">
+      <div class="panel-header">
+        <h2>Visual Sampler</h2>
+        <div class="sampler-controls">
+          <label class="control-inline" title="Pixel sampling radius">
+            <span>Sample</span>
+            <select id="sampleSize">
+              <option value="1">1×1 px</option>
+              <option value="3" selected>3×3 avg</option>
+              <option value="5">5×5 avg</option>
+              <option value="9">9×9 avg</option>
+            </select>
+          </label>
+          <label class="btn btn-primary btn-sm file-label">
+            Upload Image
+            <input type="file" id="imageInput" accept="image/*" hidden />
+          </label>
+          <button type="button" class="btn btn-ghost btn-sm" id="sampleDemoBtn">Demo Scene</button>
+        </div>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <div class="canvas-stage" id="canvasStage">
+          <canvas id="imageCanvas"></canvas>
+          <video id="cameraVideo" playsinline autoplay muted hidden></video>
+          <div class="loupe" id="loupe" hidden>
+            <canvas id="loupeCanvas" width="110" height="110"></canvas>
+            <div class="loupe-label" id="loupeLabel">#000000</div>
+          </div>
+          <div class="empty-state" id="emptyState">
+            <p class="empty-title">Drop an image, paste from clipboard (Ctrl+V), or open Camera</p>
+            <p class="empty-sub">Hover or click anywhere on an image to identify exact pixel &amp; perceptual color names.</p>
+          </div>
+        </div>
+        <div class="camera-bar" id="cameraBar" hidden>
+          <button type="button" class="btn btn-primary btn-sm" id="captureFrameBtn">Freeze Frame</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="stopCameraBtn">Stop Camera</button>
+        </div>
+      </div>
+
+      <div class="palette-strip" id="extractedSection">
+        <div class="strip-header">
+          <span class="strip-title">Dominant Colors in Image</span>
+          <span class="strip-hint" id="imageDims"></span>
+        </div>
+        <div class="swatch-row" id="extractedPalette"></div>
+      </div>
+
+      <div class="manual-bar">
+        <label class="manual-picker" title="Native color picker">
+          <input type="color" id="nativePicker" value="#3b82f6" />
+          <span class="picker-ring" id="pickerRing"></span>
+        </label>
+        <form id="manualForm" class="manual-form" autocomplete="off">
+          <input
+            type="text"
+            id="colorInput"
+            placeholder="Enter HEX, rgb(...), hsl(...), or color name (e.g. cerulean)"
+            aria-label="Color value or name"
+          />
+          <button type="submit" class="btn btn-primary btn-sm">Identify</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Right column: Identification Results -->
+    <section class="panel result-panel">
+      <div class="hero-color" id="heroColor">
+        <div class="hero-swatch" id="heroSwatch">
+          <div class="hero-badge" id="familyBadge">Blue</div>
+        </div>
+        <div class="hero-meta">
+          <div class="hero-label-row">
+            <span class="eyebrow">Closest Perceptual Match (CIEDE2000)</span>
+            <span class="confidence-pill" id="confidencePill">100% match</span>
+          </div>
+          <h2 class="color-name" id="colorName">Azure</h2>
+          <p class="color-desc" id="colorDesc">ΔE₀₀ = 0.00 · Cool · Saturated</p>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="saveSwatchBtn">Pin to Palette</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="copyHexHeroBtn">Copy HEX</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <h3>Nearest Named Colors</h3>
+        <div class="nearest-list" id="nearestList"></div>
+      </div>
+
+      <div class="section-block">
+        <h3>Color Codes</h3>
+        <div class="codes-grid" id="codesGrid"></div>
+      </div>
+
+      <div class="section-block">
+        <h3>WCAG Contrast &amp; Readability</h3>
+        <div class="contrast-grid" id="contrastGrid"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="strip-header">
+          <h3>Harmonies &amp; Tones</h3>
+          <span class="strip-hint">Click any swatch to inspect</span>
+        </div>
+        <div class="harmonies" id="harmonies"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="strip-header">
+          <h3>Pinned Palette</h3>
+          <div class="inline-actions">
+            <button type="button" class="btn btn-ghost btn-xs" id="exportCssBtn">Copy CSS</button>
+            <button type="button" class="btn btn-ghost btn-xs" id="clearSavedBtn">Clear</button>
+          </div>
+        </div>
+        <div class="saved-grid" id="savedGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="colors-db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
